@@ -35,6 +35,16 @@
     },
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "splash": {
+      "backgroundColor": "#FCE79A"
     }
   }
 }
