@@ -23,6 +23,18 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "scheme": "bellebataille"
+    "scheme": "bellebataille",
+    "owner": "bellebataille",
+    "extra": {
+      "eas": {
+        "projectId": "b032a740-cb97-4d7f-80dc-b6de87c220b9"
+      }
+    },
+    "updates": {
+      "url": "https://u.expo.dev/b032a740-cb97-4d7f-80dc-b6de87c220b9"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }
