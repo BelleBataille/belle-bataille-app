@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Belle Bataille",
-    "slug": "belle-bataille",
+    "slug": "bellebataille",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -24,7 +24,7 @@
       "favicon": "./assets/favicon.png"
     },
     "scheme": "bellebataille",
-    "owner": "bellebataille",
+    "owner": "bellebatailles-team",
     "extra": {
       "eas": {
         "projectId": "b032a740-cb97-4d7f-80dc-b6de87c220b9"
