@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "Belle Bataille",
+    "slug": "belle-bataille",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.bellebataille.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FCE79A",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.bellebataille.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "scheme": "bellebataille"
+  }
+}
