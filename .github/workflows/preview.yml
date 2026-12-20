@@ -22,8 +22,11 @@ jobs:
         working-directory: app
     steps:
       - name: Check for EXPO_TOKEN
+        working-directory: .
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then
+          if [ -z "$EXPO_TOKEN" ]; then
             echo "Add the EXPO_TOKEN repository secret (Settings > Secrets and variables > Actions)."
             exit 1
           fi
