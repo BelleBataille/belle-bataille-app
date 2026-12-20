@@ -168,6 +168,7 @@ create table public.order_events (
   note        text,
   created_at  timestamptz not null default now()
 );
+create index order_events_order_idx on public.order_events (order_id);
 
 -- Recipients who opted out: never deliver another Message to them.
 -- Stored as normalized keys (digits-only phone, or lowercased street + zip).
@@ -241,7 +242,7 @@ $$;
 
 -- Orders that hold a slot (paid or waiting on payment for under 15 minutes)
 create or replace function public.order_holds_slot(o public.orders)
-returns boolean language sql immutable as $$
+returns boolean language sql stable set search_path = public as $$
   select o.status not in ('cancelled', 'refunded', 'undeliverable')
      and not (o.status = 'pending_payment' and o.created_at < now() - interval '15 minutes');
 $$;
@@ -425,6 +426,12 @@ create policy "staff product waitlist" on public.product_waitlist for select usi
 
 -- Inventory: staff only
 create policy "staff inventory" on public.inventory_items for all using (public.is_staff()) with check (public.is_staff());
+
+-- Internal helpers are not callable from the app
+revoke execute on function public.handle_new_user() from public, anon, authenticated;
+revoke execute on function public.orders_touch() from public, anon, authenticated;
+revoke execute on function public.orders_guard_customer_edits() from public, anon, authenticated;
+revoke execute on function public.profiles_guard_role() from public, anon, authenticated;
 
 grant execute on function public.slots_left(date, text) to anon, authenticated;
 grant execute on function public.booking_check(date, text, text, text) to anon, authenticated;
