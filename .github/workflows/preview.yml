@@ -4,6 +4,10 @@ name: preview
 on:
   pull_request:
     paths: ['app/**', '.github/workflows/preview.yml']
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/preview.yml']
+  workflow_dispatch:   # "Run workflow" button on the Actions tab
 
 permissions:
   contents: read
@@ -18,8 +22,11 @@ jobs:
         working-directory: app
     steps:
       - name: Check for EXPO_TOKEN
+        working-directory: .
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then
+          if [ -z "$EXPO_TOKEN" ]; then
             echo "Add the EXPO_TOKEN repository secret (Settings > Secrets and variables > Actions)."
             exit 1
           fi
@@ -44,8 +51,13 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Publish preview and comment QR code
+        if: github.event_name == 'pull_request'
         uses: expo/expo-github-action/preview@v8
         with:
           working-directory: app
           qr-target: expo-go
           command: eas update --auto --branch ${{ github.event.pull_request.head.ref }}
+
+      - name: Publish latest to the main branch (opens in Expo Go)
+        if: github.event_name != 'pull_request'
+        run: eas update --auto --branch main --non-interactive
