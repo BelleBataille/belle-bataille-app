@@ -1,0 +1,51 @@
+# Every pull request publishes a preview update and comments a QR code
+# that opens the app in Expo Go on a phone.
+name: preview
+on:
+  pull_request:
+    paths: ['app/**', '.github/workflows/preview.yml']
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  update:
+    name: Phone preview (Expo Go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Check for EXPO_TOKEN
+        run: |
+          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then
+            echo "Add the EXPO_TOKEN repository secret (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Publish preview and comment QR code
+        uses: expo/expo-github-action/preview@v8
+        with:
+          working-directory: app
+          qr-target: expo-go
+          command: eas update --auto --branch ${{ github.event.pull_request.head.ref }}
