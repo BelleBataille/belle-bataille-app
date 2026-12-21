@@ -20,9 +20,6 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.bellebataille.app"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    },
     "scheme": "bellebataille",
     "owner": "bellebatailles-team",
     "extra": {
@@ -45,6 +42,10 @@
     },
     "splash": {
       "backgroundColor": "#FCE79A"
-    }
+    },
+    "platforms": [
+      "ios",
+      "android"
+    ]
   }
 }
