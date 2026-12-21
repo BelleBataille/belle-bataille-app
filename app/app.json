@@ -20,9 +20,6 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.bellebataille.app"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    },
     "scheme": "bellebataille",
     "owner": "bellebatailles-team",
     "extra": {
@@ -35,6 +32,20 @@
     },
     "runtimeVersion": {
       "policy": "appVersion"
-    }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "splash": {
+      "backgroundColor": "#FCE79A"
+    },
+    "platforms": [
+      "ios",
+      "android"
+    ]
   }
 }

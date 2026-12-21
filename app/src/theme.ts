@@ -6,13 +6,16 @@ export const colors = {
   rose: '#8E1B1F',
   leaf: '#3F5B2E',
   grey: '#5E584F',
+  muted: '#6B655C',
+  line: '#E9DFC6',
   white: '#FFFFFF',
 } as const;
 
-// Fonts get loaded with expo-font in Phase 2:
-// Instrument Serif Italic (headlines), Inter (body), Special Elite (card messages).
+// Loaded in src/app/_layout.tsx
 export const fonts = {
-  display: 'InstrumentSerif-Italic',
-  body: 'Inter',
-  card: 'SpecialElite-Regular',
+  display: 'InstrumentSerif_400Regular_Italic',
+  body: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
+  card: 'SpecialElite_400Regular',
 } as const;

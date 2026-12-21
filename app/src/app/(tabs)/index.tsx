@@ -1,0 +1,85 @@
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Link, router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon } from '../../components/Icon';
+import { Display, Eyebrow } from '../../components/ui';
+import { img } from '../../images';
+import { colors, fonts } from '../../theme';
+import { MINI_PRICE_CENTS, formatUSD } from '../../pricing';
+
+const STEPS = ['Write', 'Choose', 'Address', 'Pay'];
+
+export default function Home() {
+  const insets = useSafeAreaInsets();
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: colors.cream }} contentContainerStyle={{ paddingBottom: 24 }} bounces={false}>
+      <View style={s.hero}>
+        <Image source={img.heroParadise} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ top: '16%', left: '50%' }} accessibilityLabel="Woman crossing a Miami street holding a Bird of Paradise mini in Belle Bataille wrap" />
+        <LinearGradient
+          colors={['rgba(21,20,19,.5)', 'rgba(21,20,19,0)', 'rgba(21,20,19,.3)', 'rgba(21,20,19,.78)', 'rgba(21,20,19,.92)']}
+          locations={[0, 0.24, 0.42, 0.6, 0.85]}
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={[s.topRow, { top: insets.top + 4 }]}>
+          <Image source={img.logoCream} style={{ width: 64, height: 64 }} accessibilityLabel="Belle Bataille" />
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Pressable accessibilityLabel="Bag" onPress={() => router.navigate('/shop')} style={s.glass}><Icon name="bag" size={20} color={colors.cream} /></Pressable>
+            <Pressable accessibilityLabel="Your profile" style={s.glass}><Icon name="user" size={20} color={colors.cream} /></Pressable>
+          </View>
+        </View>
+        <View style={s.heroText}>
+          <Eyebrow color={colors.butter}>THE MESSAGE · HAND-DELIVERED</Eyebrow>
+          <Display size={44} color={colors.cream}>Some things deserve more than a text.</Display>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/order')} style={({ pressed }) => [s.cta, { opacity: pressed ? 0.85 : 1 }]}>
+            <Text style={s.ctaText}>Send a Message · {formatUSD(MINI_PRICE_CENTS)}</Text>
+            <Icon name="arrow" size={18} strokeWidth={1.8} />
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={s.steps}>
+        {STEPS.map((label, i) => (
+          <View key={label} style={s.step}>
+            <Text style={{ fontFamily: fonts.display, fontSize: 20, lineHeight: 22, color: colors.ink }}>{i + 1}</Text>
+            <Text style={{ fontFamily: fonts.medium, fontSize: 11, color: colors.ink }}>{label}</Text>
+          </View>
+        ))}
+      </View>
+
+      <View style={s.cards}>
+        <Link href="/news" asChild>
+          <Pressable style={[s.card, { backgroundColor: colors.butter, padding: 16, justifyContent: 'space-between' }]}>
+            <Eyebrow style={{ letterSpacing: 1.8 }}>NEWS</Eyebrow>
+            <Display size={26}>The Rose Ward, with Jen</Display>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.ink }}>Latest episode</Text>
+              <Icon name="arrow" size={14} strokeWidth={1.8} />
+            </View>
+          </Pressable>
+        </Link>
+        <Link href="/gallery" asChild>
+          <Pressable style={[s.card, { overflow: 'hidden' }]}>
+            <Image source={img.bwRoses} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ top: '40%', left: '30%' }} />
+            <View style={s.pill}><Eyebrow style={{ fontSize: 11, letterSpacing: 1.5 }}>GALLERY</Eyebrow></View>
+          </Pressable>
+        </Link>
+      </View>
+    </ScrollView>
+  );
+}
+
+const s = StyleSheet.create({
+  hero: { height: 520, justifyContent: 'flex-end' },
+  topRow: { position: 'absolute', left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  glass: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(253,247,233,.18)', borderWidth: 1, borderColor: 'rgba(253,247,233,.4)', alignItems: 'center', justifyContent: 'center' },
+  heroText: { paddingHorizontal: 22, paddingBottom: 26, gap: 14 },
+  cta: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 12, height: 52, paddingLeft: 26, paddingRight: 22, borderRadius: 26, backgroundColor: colors.butter },
+  ctaText: { fontFamily: fonts.semibold, fontSize: 14, letterSpacing: 0.3, color: colors.ink },
+  steps: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingTop: 16 },
+  step: { flex: 1, gap: 2, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 14, borderWidth: 1, borderColor: colors.line },
+  cards: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 14 },
+  card: { flex: 1, height: 176, borderRadius: 22 },
+  pill: { position: 'absolute', left: 12, bottom: 12, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.cream },
+});
