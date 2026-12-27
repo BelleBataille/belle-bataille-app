@@ -248,7 +248,7 @@ export default function Order() {
           <>
             <View style={{ gap: 12 }}>
               <Field label="RECIPIENT" value={to} onChangeText={setTo} placeholder="Their name" autoCapitalize="words" />
-              <Field label="STREET ADDRESS" value={street} onChangeText={setStreet} placeholder="Street and number" autoComplete="street-address" />
+              <Field label="STREET ADDRESS" value={street} onChangeText={setStreet} placeholder="Street only, e.g. 221 SW First Ave" autoComplete="street-address" />
               <View style={{ flexDirection: 'row', gap: 10 }}>
                 <Field label="APT / SUITE" value={unit} onChangeText={setUnit} placeholder="Optional" />
                 <Field label="ZIP" value={zip} onChangeText={(t) => { setZip(t.replace(/\D/g, '').slice(0, 5)); setJoined('no'); }}

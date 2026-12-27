@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
     const pi = await stripe('payment_intents', {
       amount: String(order.total_cents),
       currency: 'usd',
-      'automatic_payment_methods[enabled]': 'true',
+      'payment_method_types[0]': 'card', // cards (and Apple Pay in the app build)
       receipt_email: email,
       description: `Belle Bataille ${order.code} · ${b.flower_id} mini`,
       'metadata[order_id]': String(order.id),
