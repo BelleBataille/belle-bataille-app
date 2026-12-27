@@ -10,6 +10,8 @@ import { colors, fonts } from '../theme';
 import { DELIVERY_FEE_CENTS, MAX_MESSAGE_LENGTH, MINI_PRICE_CENTS, TIP_OPTIONS_CENTS, formatUSD, orderTotalCents } from '../pricing';
 import { bookableDays } from '../dates';
 import { joinZipWaitlist, windowAvailability, type WindowStatus } from '../lib/supabase';
+import { useStripe } from '@stripe/stripe-react-native';
+import { confirmOrder, startCheckout } from '../lib/checkout';
 
 const ZIPS = ['33301', '33304', '33316'];
 const WINDOWS = [
@@ -63,6 +65,45 @@ export default function Order() {
   const [availError, setAvailError] = useState(false);
   // Pay
   const [tip, setTip] = useState(0);
+  const [senderName, setSenderName] = useState('');
+  const [email, setEmail] = useState('');
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState('');
+  const [result, setResult] = useState<{ code: string; status: string } | null>(null);
+  const { initPaymentSheet, presentPaymentSheet } = useStripe();
+  const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim());
+  const canPay = senderName.trim().length > 0 && emailOk && !paying;
+
+  async function pay() {
+    setPayError('');
+    setPaying(true);
+    try {
+      const co = await startCheckout({
+        message: msg, signed: true, sender_name: senderName.trim(), email: email.trim(),
+        flower_id: flower, recipient_name: to, street, unit, zip, recipient_phone: phone,
+        delivery_notes: notes, delivery_date: day, window_id: win!, tip_cents: tip,
+      });
+      const init = await initPaymentSheet({
+        merchantDisplayName: 'Belle Bataille',
+        paymentIntentClientSecret: co.client_secret,
+        defaultBillingDetails: { name: senderName.trim(), email: email.trim() },
+        returnURL: 'bellebataille://stripe-redirect',
+      });
+      if (init.error) throw new Error(init.error.message);
+      const shown = await presentPaymentSheet();
+      if (shown.error) {
+        if (shown.error.code !== 'Canceled') setPayError(shown.error.message);
+        return;
+      }
+      const done = await confirmOrder(co.order_id);
+      setResult({ code: done.order_code, status: done.status });
+      setStep(4);
+    } catch (e) {
+      setPayError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+    } finally {
+      setPaying(false);
+    }
+  }
 
   const cur = flowers.find((f) => f.id === flower) ?? flowers[0];
   const zipFull = zip.length === 5;
@@ -99,7 +140,7 @@ export default function Order() {
     '';
 
   const cardSize = msg.length < 40 ? 19 : msg.length < 90 ? 15 : 13;
-  const signShown = sign === 'anon' ? 'Anonymous' : '[Your name]';
+  const signShown = sign === 'anon' ? 'Anonymous' : senderName.trim() || '[Your name]';
   const total = orderTotalCents(tip);
 
   const header = step < 4 && (
@@ -124,7 +165,9 @@ export default function Order() {
         <Image source={img.logoInk} style={{ width: 104, height: 104 }} accessibilityLabel="Belle Bataille" />
         <Display size={46} style={{ textAlign: 'center', marginTop: 20 }}>{'Sent.\nWell, almost.'}</Display>
         <Text style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 21, textAlign: 'center', marginTop: 10, color: colors.ink, maxWidth: 290 }}>
-          Your message is going to print. The studio is building your {cur.name} mini now.
+          {result?.status === 'held'
+            ? `Order ${result.code} is in. The studio reviews a few messages before printing; we'll email you if anything needs a change.`
+            : `Order ${result?.code ?? ''} is in. Your message is going to print and the studio is building your ${cur.name} mini.`}
         </Text>
         <View style={{ alignSelf: 'stretch', gap: 12, marginTop: 24 }}>
           {['Arranging in the studio', 'Photo sent to you', 'Out for delivery', 'Delivered'].map((t, i) => (
@@ -135,13 +178,13 @@ export default function Order() {
           ))}
         </View>
         <View style={s.previewNote}>
-          <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.ink }}>Preview build</Text>
-          <Text style={{ fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.ink }}>No payment was taken and no order was created. Stripe test payments get connected next.</Text>
+          <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.ink }}>Test mode</Text>
+          <Text style={{ fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.ink }}>This was a Stripe test payment, so no real money moved. The order is saved in the studio's database.</Text>
         </View>
         <Pressable onPress={() => router.replace('/')} style={[s.cta, { alignSelf: 'stretch', marginTop: 24 }]}>
           <Text style={[s.ctaText, { color: colors.butter }]}>Back home</Text>
         </Pressable>
-        <Pressable onPress={() => { setStep(0); setMsg(''); setTip(0); }} style={{ height: 44, justifyContent: 'center', marginTop: 4 }}>
+        <Pressable onPress={() => { setStep(0); setMsg(''); setTip(0); setResult(null); setPayError(''); }} style={{ height: 44, justifyContent: 'center', marginTop: 4 }}>
           <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.ink, textDecorationLine: 'underline' }}>Send another</Text>
         </Pressable>
       </ScrollView>
@@ -173,7 +216,7 @@ export default function Order() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={[s.label, { marginRight: 4 }]}>SIGN AS</Text>
               <Chip label="Sign my name" on={sign === 'named'} onPress={() => setSign('named')} />
-              <Chip label="Anonymous" on={sign === 'anon'} onPress={() => setSign('anon')} />
+              <Chip label="Anonymous · soon" on={false} disabled onPress={() => setSign('anon')} />
             </View>
             <View style={{ gap: 8 }}>
               <Text style={s.small}>Uncensored. We type your words on a 4 × 3 card in our shop, seal it in our logo envelope and tie it to your mini.</Text>
@@ -285,6 +328,10 @@ export default function Order() {
                 <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.grey }}>{dayInfo?.isToday ? 'Today' : dayInfo?.short}, {winInfo?.label}</Text>
               </View>
             </View>
+            <View style={{ gap: 12 }}>
+              <Field label="YOUR NAME (SIGNS THE CARD)" value={senderName} onChangeText={setSenderName} placeholder="First name is fine" autoCapitalize="words" />
+              <Field label="YOUR EMAIL (FOR THE RECEIPT)" value={email} onChangeText={setEmail} placeholder="you@email.com" keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+            </View>
             <View style={{ gap: 8 }}>
               <Text style={s.label}>TIP YOUR DRIVER (OPTIONAL)</Text>
               <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -317,11 +364,12 @@ export default function Order() {
           </>
         ) : (
           <>
-            <Pressable onPress={() => setStep(4)} style={s.cta}><Text style={s.ctaText}>Apple Pay · {formatUSD(total)}</Text></Pressable>
-            <Pressable onPress={() => setStep(4)} style={[s.cta, { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.ink, height: 52 }]}>
-              <Text style={[s.ctaText, { color: colors.ink, fontFamily: fonts.medium }]}>Pay with card</Text>
+            {!!payError && <Text style={[s.small, { textAlign: 'center', fontSize: 12, color: colors.rose }]}>{payError}</Text>}
+            {!canPay && !paying && <Text style={[s.small, { textAlign: 'center', fontSize: 12 }]}>{!senderName.trim() ? 'Add your name' : 'Add your email for the receipt'}</Text>}
+            <Pressable disabled={!canPay} onPress={pay} style={[s.cta, !canPay && { opacity: 0.35 }]}>
+              {paying ? <ActivityIndicator color={colors.cream} /> : <Text style={s.ctaText}>Pay {formatUSD(total)}</Text>}
             </Pressable>
-            <Text style={[s.small, { textAlign: 'center', fontSize: 11 }]}>Preview: payment isn't connected yet, nothing is charged.</Text>
+            <Text style={[s.small, { textAlign: 'center', fontSize: 11 }]}>Test mode: use card 4242 4242 4242 4242, any future date, any CVC.</Text>
           </>
         )}
       </View>
