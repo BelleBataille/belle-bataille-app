@@ -6,7 +6,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif';
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { SpecialElite_400Regular } from '@expo-google-fonts/special-elite';
+import { StripeProvider } from '@stripe/stripe-react-native';
 import { colors } from '../theme';
+import { STRIPE_PUBLISHABLE_KEY } from '../lib/checkout';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -21,6 +23,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
+      <StripeProvider publishableKey={STRIPE_PUBLISHABLE_KEY} urlScheme="bellebataille">
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
         <Stack.Screen name="(tabs)" />
@@ -28,6 +31,7 @@ export default function RootLayout() {
         <Stack.Screen name="gallery" />
         <Stack.Screen name="news" />
       </Stack>
+      </StripeProvider>
     </SafeAreaProvider>
   );
 }
