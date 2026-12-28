@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import {
   FLOWER_NAMES, supabase, todayET, usd,
@@ -136,6 +136,25 @@ function Dashboard({ email, isAdmin }: { email: string; isAdmin: boolean }) {
     load();
   }
 
+  async function cancelOrder(o: Order) {
+    const printed = !['new', 'held', 'pending_payment'].includes(o.status);
+    const msg = printed
+      ? `${o.code}'s card is already printed. Your policy is no refund after printing.\n\nCancel AND refund ${usd(o.total_cents)} anyway?`
+      : `Cancel ${o.code} and refund ${usd(o.total_cents)} to the customer?`;
+    if (!confirm(msg)) return;
+    const reason = prompt('Reason (optional, for your records):') ?? '';
+    const { data, error } = await supabase.functions.invoke('cancel-order', { body: { order_id: o.id, reason } });
+    if (error) {
+      let m = 'Could not cancel the order.';
+      try { const j = await (error as { context?: Response }).context?.json(); if (j?.error) m = j.error; } catch { /* default */ }
+      setErr(m);
+    } else {
+      setErr('');
+      alert(`${data.order_code} ${data.status === 'refunded' ? 'cancelled and refunded.' : 'cancelled.'}`);
+    }
+    load();
+  }
+
   async function updateSettings(patch: Partial<Settings>) {
     const { error } = await supabase.from('settings').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', 1);
     if (error) setErr(error.message); else load();
@@ -263,7 +282,7 @@ function Dashboard({ email, isAdmin }: { email: string; isAdmin: boolean }) {
                     <h3><span>{c.title}</span><span>{list.length}</span></h3>
                     {list.length === 0 && <div className="empty">Nothing here.</div>}
                     {list.map((o) => (
-                      <OrderCard key={o.id} o={o} windows={windows} courier={!!settings?.courier_enabled} setStatus={setStatus} />
+                      <OrderCard key={o.id} o={o} windows={windows} courier={!!settings?.courier_enabled} setStatus={setStatus} cancel={cancelOrder} onError={setErr} />
                     ))}
                   </div>
                 );
@@ -276,7 +295,7 @@ function Dashboard({ email, isAdmin }: { email: string; isAdmin: boolean }) {
           <>
             <div className="top"><div><span className="eyebrow">Moderation</span><h1>Held for review</h1></div></div>
             <p className="meta" style={{ margin: 0 }}>
-              These messages matched the safety screen. Approve to send them to print, or reject. Rejecting cancels the order: refund it in Stripe and email the sender to rewrite or take the full refund.
+              These messages matched the safety screen. Approve to send them to print, or reject. Rejecting cancels the order and refunds the customer in full automatically.
             </p>
             {held.length === 0 && <div className="panel">Nothing held. 🌹</div>}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 12 }}>
@@ -288,7 +307,7 @@ function Dashboard({ email, isAdmin }: { email: string; isAdmin: boolean }) {
                   <div className="meta">From {o.sender_name} · {o.guest_email}</div>
                   <div className="acts">
                     <button className="btn sm leaf" onClick={() => setStatus(o, 'new', { held_reason: null })}>Approve</button>
-                    <button className="btn sm rose" onClick={() => { if (confirm(`Reject ${o.code}? This cancels the order. Refund it in Stripe afterwards.`)) setStatus(o, 'cancelled', { held_reason: `Rejected: ${o.held_reason ?? ''}` }); }}>Reject</button>
+                    <button className="btn sm rose" onClick={() => cancelOrder(o)}>Reject + refund</button>
                   </div>
                 </div>
               ))}
@@ -335,11 +354,41 @@ function Dashboard({ email, isAdmin }: { email: string; isAdmin: boolean }) {
   );
 }
 
-function OrderCard({ o, windows, courier, setStatus }: {
+function OrderCard({ o, windows, courier, setStatus, cancel, onError }: {
   o: Order; windows: Window[]; courier: boolean;
   setStatus: (o: Order, s: Status, extra?: Partial<Order>) => void;
+  cancel: (o: Order) => void;
+  onError: (m: string) => void;
 }) {
   const win = windows.find((w) => w.id === o.window_id)?.label;
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [photoFor, setPhotoFor] = useState<'arranged' | 'delivered' | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [thumb, setThumb] = useState<string | null>(null);
+  const photoPath = o.delivery_photo_path ?? o.arrangement_photo_path;
+
+  useEffect(() => {
+    if (!photoPath) { setThumb(null); return; }
+    supabase.storage.from('order-photos').createSignedUrl(photoPath, 3600).then(({ data }) => setThumb(data?.signedUrl ?? null));
+  }, [photoPath]);
+
+  function pickPhoto(kind: 'arranged' | 'delivered') {
+    setPhotoFor(kind);
+    fileRef.current?.click();
+  }
+
+  async function onPhoto(file: File | undefined) {
+    if (!file || !photoFor) return;
+    setUploading(true);
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+    const path = `${o.code}/${photoFor}-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from('order-photos').upload(path, file, { contentType: file.type || 'image/jpeg' });
+    setUploading(false);
+    if (fileRef.current) fileRef.current.value = '';
+    if (error) { onError(`Photo upload failed: ${error.message}`); return; }
+    if (photoFor === 'arranged') setStatus(o, 'arranged', { arrangement_photo_path: path });
+    else setStatus(o, 'delivered', { delivery_photo_path: path });
+  }
   return (
     <div className="order">
       <div className="row"><span className="code">{o.code}</span><span className="tag">{win}</span></div>
@@ -350,6 +399,8 @@ function OrderCard({ o, windows, courier, setStatus }: {
         {o.recipient_phone ? ` · ${o.recipient_phone}` : ''}
         {o.delivery_notes ? <><br />Note: {o.delivery_notes}</> : null}
       </div>
+      <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => onPhoto(e.target.files?.[0])} />
+      {thumb && <a href={thumb} target="_blank" rel="noreferrer"><img src={thumb} alt={`${o.code} photo`} className="thumb" /></a>}
       {o.status === 'retry' && <span className="tag" style={{ color: 'var(--rose)' }}>Retry · nobody home</span>}
       {PREV[o.status] && (
         <button className="back" onClick={() => setStatus(o, PREV[o.status]!)}>← Move back to {STATUS_LABEL[PREV[o.status]!]}</button>
@@ -364,7 +415,8 @@ function OrderCard({ o, windows, courier, setStatus }: {
         {o.status === 'card_printed' && (
           <>
             <button className="btn sm ghost" onClick={() => printCard(o)}>Reprint</button>
-            <button className="btn sm" onClick={() => setStatus(o, 'arranged')}>Arranged + photo sent</button>
+            <button className="btn sm" disabled={uploading} onClick={() => pickPhoto('arranged')}>{uploading ? 'Uploading…' : 'Add photo → Arranged'}</button>
+            <button className="back" onClick={() => setStatus(o, 'arranged')}>skip photo</button>
           </>
         )}
         {o.status === 'arranged' && (
@@ -376,12 +428,14 @@ function OrderCard({ o, windows, courier, setStatus }: {
         {(o.status === 'out_for_delivery' || o.status === 'retry') && (
           <>
             <span className="tag">via {o.delivered_by ?? 'driver'}</span>
-            <button className="btn sm leaf" onClick={() => setStatus(o, 'delivered')}>Delivered</button>
+            <button className="btn sm leaf" disabled={uploading} onClick={() => pickPhoto('delivered')}>{uploading ? 'Uploading…' : 'Drop-off photo → Delivered'}</button>
+            <button className="back" onClick={() => setStatus(o, 'delivered')}>delivered, no photo</button>
             {o.status === 'out_for_delivery' && <button className="btn sm ghost" onClick={() => setStatus(o, 'retry')}>Nobody home</button>}
             {o.status === 'retry' && <button className="btn sm ghost" onClick={() => { if (confirm('Second attempt failed? This marks it undeliverable; issue store credit.')) setStatus(o, 'undeliverable'); }}>Failed again</button>}
           </>
         )}
       </div>
+      {o.status !== 'delivered' && <button className="back" style={{ color: 'var(--rose)' }} onClick={() => cancel(o)}>Cancel + refund</button>}
     </div>
   );
 }
