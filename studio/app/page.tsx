@@ -15,6 +15,13 @@ const COLUMNS: { status: Status; title: string }[] = [
   { status: 'out_for_delivery', title: 'Out for delivery' },
   { status: 'delivered', title: 'Delivered' },
 ];
+const STATUS_LABEL: Partial<Record<Status, string>> = {
+  new: 'New', held: 'Held', card_printed: 'Card printed', arranged: 'Arranged', out_for_delivery: 'Out for delivery',
+  delivered: 'Delivered', retry: 'Retry', undeliverable: 'Undeliverable', cancelled: 'Cancelled',
+};
+const PREV: Partial<Record<Status, Status>> = {
+  card_printed: 'new', arranged: 'card_printed', out_for_delivery: 'arranged', retry: 'out_for_delivery', delivered: 'out_for_delivery',
+};
 const ACTIVE: Status[] = ['held', 'new', 'card_printed', 'arranged', 'out_for_delivery', 'delivered', 'retry'];
 
 export default function Studio() {
@@ -85,6 +92,13 @@ function Dashboard({ email, isAdmin }: { email: string; isAdmin: boolean }) {
   const [windows, setWindows] = useState<Window[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [err, setErr] = useState('');
+  const [undo, setUndo] = useState<{ label: string; run: () => Promise<void> } | null>(null);
+
+  useEffect(() => {
+    if (!undo) return;
+    const t = setTimeout(() => setUndo(null), 15000);
+    return () => clearTimeout(t);
+  }, [undo]);
 
   const load = useCallback(async () => {
     const [o, h, s, w, inv] = await Promise.all([
@@ -109,9 +123,17 @@ function Dashboard({ email, isAdmin }: { email: string; isAdmin: boolean }) {
     return () => clearInterval(t);
   }, [load]);
 
-  async function setStatus(o: Order, status: Status, extra: Partial<Order> = {}) {
+  async function setStatus(o: Order, status: Status, extra: Partial<Order> = {}, recordUndo = true) {
     const { error } = await supabase.from('orders').update({ status, ...extra }).eq('id', o.id);
-    if (error) setErr(error.message); else load();
+    if (error) { setErr(error.message); return; }
+    if (recordUndo) {
+      const before: Partial<Order> = { held_reason: o.held_reason, delivered_by: o.delivered_by };
+      setUndo({
+        label: `${o.code} moved to ${STATUS_LABEL[status] ?? status}`,
+        run: async () => { await setStatus(o, o.status, before, false); },
+      });
+    }
+    load();
   }
 
   async function updateSettings(patch: Partial<Settings>) {
@@ -119,11 +141,21 @@ function Dashboard({ email, isAdmin }: { email: string; isAdmin: boolean }) {
     if (error) setErr(error.message); else load();
   }
 
-  async function restock(item: InventoryItem, amount: number) {
+  async function setOnHand(item: InventoryItem, value: number, recordUndo = true) {
+    const next = Math.max(0, value);
+    const prev = Number(item.on_hand);
     const { error } = await supabase.from('inventory_items')
-      .update({ on_hand: Number(item.on_hand) + amount, updated_at: new Date().toISOString() }).eq('id', item.id);
-    if (error) setErr(error.message); else load();
+      .update({ on_hand: next, updated_at: new Date().toISOString() }).eq('id', item.id);
+    if (error) { setErr(error.message); return; }
+    if (recordUndo && next !== prev) {
+      setUndo({
+        label: `${item.name}: ${prev} → ${next} ${item.unit}`,
+        run: async () => { await setOnHand({ ...item, on_hand: next }, prev, false); },
+      });
+    }
+    load();
   }
+  const restock = (item: InventoryItem, amount: number) => setOnHand(item, Number(item.on_hand) + amount);
 
   const paid = orders.filter((o) => o.status !== 'held');
   const revenue = paid.reduce((n, o) => n + o.total_cents, 0);
@@ -156,6 +188,13 @@ function Dashboard({ email, isAdmin }: { email: string; isAdmin: boolean }) {
       </aside>
 
       <main>
+        {undo && (
+          <div className="undo">
+            <span>{undo.label}</span>
+            <button className="btn sm" onClick={async () => { const u = undo; setUndo(null); await u.run(); }}>Undo</button>
+            <button className="x" aria-label="Dismiss" onClick={() => setUndo(null)}>✕</button>
+          </div>
+        )}
         {err && <div className="alert"><span className="err">{err}</span><button className="btn sm ghost" onClick={load}>Retry</button></div>}
         {settings && !settings.accepting_orders && <div className="paused">Orders are paused. Customers can&apos;t check out until you resume.</div>}
 
@@ -275,10 +314,11 @@ function Dashboard({ email, isAdmin }: { email: string; isAdmin: boolean }) {
                         <td>{at}</td>
                         <td><span className={`pill ${state}`}>{state === 're' ? 'Reorder' : state === 'low' ? 'Low' : 'OK'}</span></td>
                         <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <button className="btn sm ghost" disabled={on <= 0} title="Take one restock batch back off" onClick={() => restock(i, -Number(i.restock_batch))}>−{Number(i.restock_batch)}</button>{' '}
                           <button className="btn sm ghost" onClick={() => restock(i, Number(i.restock_batch))}>+{Number(i.restock_batch)} restock</button>{' '}
                           <button className="btn sm ghost" onClick={() => {
                             const v = prompt(`Set ${i.name} on hand to:`, String(on));
-                            if (v !== null && !Number.isNaN(Number(v))) restock(i, Number(v) - on);
+                            if (v !== null && v.trim() !== '' && !Number.isNaN(Number(v))) setOnHand(i, Number(v));
                           }}>Count</button>
                         </td>
                       </tr>
@@ -286,7 +326,7 @@ function Dashboard({ email, isAdmin }: { email: string; isAdmin: boolean }) {
                   })}
                 </tbody>
               </table>
-              <p className="meta" style={{ marginBottom: 0 }}>Stock counts are manual for now. Automatic deduction per order comes once Jen confirms stems per mini.</p>
+              <p className="meta" style={{ marginBottom: 0 }}>Tapped by mistake? Hit Undo at the top, or − to take a batch back off. Stock counts are manual for now. Automatic deduction per order comes once Jen confirms stems per mini.</p>
             </div>
           </>
         )}
@@ -311,6 +351,9 @@ function OrderCard({ o, windows, courier, setStatus }: {
         {o.delivery_notes ? <><br />Note: {o.delivery_notes}</> : null}
       </div>
       {o.status === 'retry' && <span className="tag" style={{ color: 'var(--rose)' }}>Retry · nobody home</span>}
+      {PREV[o.status] && (
+        <button className="back" onClick={() => setStatus(o, PREV[o.status]!)}>← Move back to {STATUS_LABEL[PREV[o.status]!]}</button>
+      )}
       <div className="acts">
         {o.status === 'new' && (
           <>
