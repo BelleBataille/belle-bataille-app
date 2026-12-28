@@ -33,6 +33,8 @@ export type Order = {
   tip_cents: number;
   held_reason: string | null;
   delivered_by: 'driver' | 'courier' | null;
+  arrangement_photo_path: string | null;
+  delivery_photo_path: string | null;
   created_at: string;
 };
 
