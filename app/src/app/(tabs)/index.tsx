@@ -1,7 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../../components/Icon';
 import { Display, Eyebrow } from '../../components/ui';
@@ -52,22 +52,18 @@ export default function Home() {
       </View>
 
       <View style={s.cards}>
-        <Link href="/news" asChild>
-          <Pressable style={[s.card, { backgroundColor: colors.butter, padding: 16, justifyContent: 'space-between' }]}>
+        <Pressable accessibilityRole="link" onPress={() => router.push('/news')} style={({ pressed }) => [s.card, s.newsCard, pressed && { opacity: 0.85 }]}>
             <Eyebrow style={{ letterSpacing: 1.8 }}>NEWS</Eyebrow>
-            <Display size={26}>The Rose Ward, with Jen</Display>
+            <Display size={24}>The Rose Ward, with Jen</Display>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.ink }}>Latest episode</Text>
               <Icon name="arrow" size={14} strokeWidth={1.8} />
             </View>
-          </Pressable>
-        </Link>
-        <Link href="/gallery" asChild>
-          <Pressable style={[s.card, { overflow: 'hidden' }]}>
+        </Pressable>
+        <Pressable accessibilityRole="link" accessibilityLabel="Gallery" onPress={() => router.push('/gallery')} style={({ pressed }) => [s.card, s.galleryCard, pressed && { opacity: 0.85 }]}>
             <Image source={img.bwRoses} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ top: '40%', left: '30%' }} />
             <View style={s.pill}><Eyebrow style={{ fontSize: 11, letterSpacing: 1.5 }}>GALLERY</Eyebrow></View>
-          </Pressable>
-        </Link>
+        </Pressable>
       </View>
     </ScrollView>
   );
@@ -84,5 +80,7 @@ const s = StyleSheet.create({
   step: { flex: 1, gap: 2, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 14, borderWidth: 1, borderColor: colors.line },
   cards: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 14 },
   card: { flex: 1, height: 150, borderRadius: 22 },
+  newsCard: { backgroundColor: colors.butter, padding: 16, justifyContent: 'space-between' },
+  galleryCard: { overflow: 'hidden', backgroundColor: colors.ink },
   pill: { position: 'absolute', left: 12, bottom: 12, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.cream },
 });
