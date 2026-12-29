@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, router } from 'expo-router';
@@ -13,9 +13,12 @@ const STEPS = ['Write', 'Choose', 'Address', 'Pay'];
 
 export default function Home() {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  // Hero takes about half the screen so News and Gallery show without scrolling
+  const heroH = Math.round(Math.min(520, Math.max(360, height * 0.5)));
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.cream }} contentContainerStyle={{ paddingBottom: 24 }} bounces={false}>
-      <View style={s.hero}>
+      <View style={[s.hero, { height: heroH }]}>
         <Image source={img.heroParadise} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={{ top: '16%', left: '50%' }} accessibilityLabel="Woman crossing a Miami street holding a Bird of Paradise mini in Belle Bataille wrap" />
         <LinearGradient
           colors={['rgba(21,20,19,.5)', 'rgba(21,20,19,0)', 'rgba(21,20,19,.3)', 'rgba(21,20,19,.78)', 'rgba(21,20,19,.92)']}
@@ -31,7 +34,7 @@ export default function Home() {
         </View>
         <View style={s.heroText}>
           <Eyebrow color={colors.butter}>THE MESSAGE · HAND-DELIVERED</Eyebrow>
-          <Display size={44} color={colors.cream}>Some things deserve more than a text.</Display>
+          <Display size={height < 750 ? 36 : 42} color={colors.cream}>Some things deserve more than a text.</Display>
           <Pressable accessibilityRole="button" onPress={() => router.push('/order')} style={({ pressed }) => [s.cta, { opacity: pressed ? 0.85 : 1 }]}>
             <Text style={s.ctaText}>Send a Message · {formatUSD(MINI_PRICE_CENTS)}</Text>
             <Icon name="arrow" size={18} strokeWidth={1.8} />
@@ -71,15 +74,15 @@ export default function Home() {
 }
 
 const s = StyleSheet.create({
-  hero: { height: 520, justifyContent: 'flex-end' },
+  hero: { justifyContent: 'flex-end' },
   topRow: { position: 'absolute', left: 20, right: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   glass: { width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(253,247,233,.18)', borderWidth: 1, borderColor: 'rgba(253,247,233,.4)', alignItems: 'center', justifyContent: 'center' },
-  heroText: { paddingHorizontal: 22, paddingBottom: 26, gap: 14 },
+  heroText: { paddingHorizontal: 22, paddingBottom: 20, gap: 12 },
   cta: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 12, height: 52, paddingLeft: 26, paddingRight: 22, borderRadius: 26, backgroundColor: colors.butter },
   ctaText: { fontFamily: fonts.semibold, fontSize: 14, letterSpacing: 0.3, color: colors.ink },
-  steps: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingTop: 16 },
+  steps: { flexDirection: 'row', gap: 8, paddingHorizontal: 20, paddingTop: 12 },
   step: { flex: 1, gap: 2, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 14, borderWidth: 1, borderColor: colors.line },
   cards: { flexDirection: 'row', gap: 12, paddingHorizontal: 20, paddingTop: 14 },
-  card: { flex: 1, height: 176, borderRadius: 22 },
+  card: { flex: 1, height: 150, borderRadius: 22 },
   pill: { position: 'absolute', left: 12, bottom: 12, paddingVertical: 7, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.cream },
 });

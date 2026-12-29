@@ -259,9 +259,9 @@ export default function Order() {
             </View>
             <View style={{ gap: 8 }}>
               <Text style={[s.small, { fontSize: 12, fontFamily: zipFull ? fonts.semibold : fonts.body, color: zipOut ? colors.rose : inZone ? colors.leaf : colors.grey }]}>
-                {inZone ? `We deliver to ${zip}. $10 hand delivery; same-day orders close at 5pm or at 50 for the day.`
+                {inZone ? `We deliver to ${zip}. $15 hand delivery; same-day orders close at 5pm or at 50 for the day.`
                   : zipOut ? `We don't deliver to ${zip} yet. We deliver to 33301, 33304 and 33316.`
-                  : 'We deliver to 33301, 33304 and 33316. $10 hand delivery; same-day orders close at 5pm or at 50 for the day.'}
+                  : 'We deliver to 33301, 33304 and 33316. $15 hand delivery; same-day orders close at 5pm or at 50 for the day.'}
               </Text>
               {zipOut && (
                 <Pressable disabled={joined === 'busy' || joined === 'yes'} onPress={async () => {

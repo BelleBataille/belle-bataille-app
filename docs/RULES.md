@@ -8,7 +8,7 @@ Belle Bataille LLC (Fort Lauderdale) sells a $99 mini arrangement plus a custom 
 - `studio/` (Phase 3) — Studio dashboard (Next.js on Vercel).
 
 ## Business rules (database is the source of truth; UI mirrors it)
-- $99 mini + $10 delivery + optional tip ($0/5/10/15). Server recalculates every total before charging.
+- $99 mini + $15 delivery + optional tip ($0/5/10/15). Server recalculates every total before charging.
 - Flowers: Roses, Orchids, Calla Lily, Bird of Paradise.
 - Daily cap 50; windows 10–2 (20), 2–6 (20), 6–9 pm (10). Same-day cutoff 5:00 pm ET. Closed Mondays. Booking up to 30 days ahead.
 - Delivery ZIPs 33301, 33304, 33316; other ZIPs join a waitlist.
