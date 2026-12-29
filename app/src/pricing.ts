@@ -1,6 +1,6 @@
 // Display-only copy of the price rules. The server (Supabase `settings` table)
 // is the source of truth and recalculates every total before charging.
-export const MINI_PRICE_CENTS = 9900;
+export const MINI_PRICE_CENTS = 5000;
 export const DELIVERY_FEE_CENTS = 1500;
 export const TIP_OPTIONS_CENTS = [0, 500, 1000, 1500] as const;
 export const MAX_MESSAGE_LENGTH = 140;

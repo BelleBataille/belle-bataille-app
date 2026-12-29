@@ -1,6 +1,6 @@
 # Belle Bataille app — business and working rules
 
-Belle Bataille LLC (Fort Lauderdale) sells a $99 mini arrangement plus a custom printed 4×3 card ("a Message"), delivered same day or booked ahead.
+Belle Bataille LLC (Fort Lauderdale) sells a $50 mini arrangement plus a custom printed 4×3 card ("a Message"), delivered same day or booked ahead.
 
 ## Layout
 - `app/` — customer app (Expo / React Native, TypeScript). Read `app/AGENTS.md` before touching Expo APIs.
@@ -8,7 +8,7 @@ Belle Bataille LLC (Fort Lauderdale) sells a $99 mini arrangement plus a custom 
 - `studio/` (Phase 3) — Studio dashboard (Next.js on Vercel).
 
 ## Business rules (database is the source of truth; UI mirrors it)
-- $99 mini + $15 delivery + optional tip ($0/5/10/15). Server recalculates every total before charging.
+- $50 mini + $15 delivery + optional tip ($0/5/10/15). Server recalculates every total before charging.
 - Flowers: Roses, Orchids, Calla Lily, Bird of Paradise.
 - Daily cap 50; windows 10–2 (20), 2–6 (20), 6–9 pm (10). Same-day cutoff 5:00 pm ET. Closed Mondays. Booking up to 30 days ahead.
 - Delivery ZIPs 33301, 33304, 33316; other ZIPs join a waitlist.

@@ -240,7 +240,7 @@ export default function Order() {
                 </Pressable>
               ))}
             </View>
-            <Text style={s.small}>$99 each. Every mini is hand-built in the studio the day it ships.</Text>
+            <Text style={s.small}>{formatUSD(MINI_PRICE_CENTS)} each. Every mini is hand-built in the studio the day it ships.</Text>
           </>
         )}
 
