@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 
 // Publishable key: safe to ship in the app. Row-level security in the database
@@ -6,7 +7,13 @@ const SUPABASE_URL = 'https://kphqpwcvfrqyctkfrsjv.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_70r-iJw7AvxEvelIbsSm-w_xZyQI17B';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  auth: {
+    storage: AsyncStorage,       // keeps customers signed in between app launches
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false,
+    flowType: 'pkce',
+  },
 });
 
 export type WindowStatus = { window_id: string; label: string; slots_left: number; status: string };

@@ -21,12 +21,26 @@ type Body = {
 
 const clean = (s: unknown, max: number) => (typeof s === 'string' ? s.trim().slice(0, max) : '');
 
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
+const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+
+/** The signed-in customer, if the app sent their session token. */
+async function currentUser(req: Request): Promise<{ id: string; email: string | null } | null> {
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (!token || token.startsWith('sb_')) return null;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${token}` } });
+  if (!res.ok) return null;
+  const u = await res.json();
+  return u?.id ? { id: u.id, email: u.email ?? null } : null;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
   try {
     const b = (await req.json()) as Body;
+    const user = await currentUser(req);
     const [settings] = await db('settings?id=eq.1&select=*');
 
     const message = clean(b.message, settings.max_message_length);
@@ -40,7 +54,7 @@ Deno.serve(async (req) => {
     if (!message) return json({ error: 'Write a message first.' }, 400);
     if (!sender) return json({ error: 'Add your name.' }, 400);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: 'Add a valid email for your receipt.' }, 400);
-    if (!b.signed) return json({ error: 'Anonymous Messages open when accounts launch. Sign with your name for now.' }, 400);
+    if (!b.signed && !user) return json({ error: 'Sign in to send anonymously.' }, 401);
     if (!recipient || street.length < 4) return json({ error: 'Add the recipient and street address.' }, 400);
     if (!settings.tip_options_cents.includes(tip)) return json({ error: 'Pick one of the tip options.' }, 400);
 
@@ -74,10 +88,11 @@ Deno.serve(async (req) => {
     const [order] = await db('orders', {
       method: 'POST',
       body: JSON.stringify({
+        customer_id: user?.id ?? null,
         guest_email: email,
         sender_name: sender,
         message,
-        signed_as: sender,
+        signed_as: b.signed ? sender : null,
         flower_id: b.flower_id,
         recipient_name: recipient,
         street,

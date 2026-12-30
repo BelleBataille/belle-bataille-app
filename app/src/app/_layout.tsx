@@ -9,6 +9,7 @@ import { SpecialElite_400Regular } from '@expo-google-fonts/special-elite';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import { colors } from '../theme';
 import { STRIPE_PUBLISHABLE_KEY } from '../lib/checkout';
+import { AuthProvider } from '../lib/auth';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -23,6 +24,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
+      <AuthProvider>
       <StripeProvider publishableKey={STRIPE_PUBLISHABLE_KEY} urlScheme="bellebataille">
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
@@ -30,8 +32,10 @@ export default function RootLayout() {
         <Stack.Screen name="order" options={{ presentation: 'fullScreenModal' }} />
         <Stack.Screen name="gallery" />
         <Stack.Screen name="news" />
+        <Stack.Screen name="account" />
       </Stack>
       </StripeProvider>
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }

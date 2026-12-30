@@ -12,6 +12,7 @@ import { bookableDays } from '../dates';
 import { joinZipWaitlist, windowAvailability, type WindowStatus } from '../lib/supabase';
 import { useStripe } from '@stripe/stripe-react-native';
 import { confirmOrder, startCheckout } from '../lib/checkout';
+import { useAuth } from '../lib/auth';
 
 const ZIPS = ['33301', '33304', '33316'];
 const WINDOWS = [
@@ -43,6 +44,7 @@ function Field(props: React.ComponentProps<typeof TextInput> & { label: string; 
 
 export default function Order() {
   const insets = useSafeAreaInsets();
+  const { session, profile } = useAuth();
   const [step, setStep] = useState(0);
 
   // Card
@@ -67,6 +69,11 @@ export default function Order() {
   const [tip, setTip] = useState(0);
   const [senderName, setSenderName] = useState('');
   const [email, setEmail] = useState('');
+  useEffect(() => {
+    if (profile?.first_name && !senderName) setSenderName(profile.first_name);
+    if (session?.user.email && !email) setEmail(session.user.email);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.first_name, session?.user.email]);
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState('');
   const [result, setResult] = useState<{ code: string; status: string } | null>(null);
@@ -79,7 +86,7 @@ export default function Order() {
     setPaying(true);
     try {
       const co = await startCheckout({
-        message: msg, signed: true, sender_name: senderName.trim(), email: email.trim(),
+        message: msg, signed: sign === 'named', sender_name: senderName.trim(), email: email.trim(),
         flower_id: flower, recipient_name: to, street, unit, zip, recipient_phone: phone,
         delivery_notes: notes, delivery_date: day, window_id: win!, tip_cents: tip,
       });
@@ -216,11 +223,11 @@ export default function Order() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={[s.label, { marginRight: 4 }]}>SIGN AS</Text>
               <Chip label="Sign my name" on={sign === 'named'} onPress={() => setSign('named')} />
-              <Chip label="Anonymous · soon" on={false} disabled onPress={() => setSign('anon')} />
+              <Chip label="Anonymous" on={sign === 'anon'} onPress={() => (session ? setSign('anon') : router.push('/account'))} />
             </View>
             <View style={{ gap: 8 }}>
               <Text style={s.small}>Uncensored. We type your words on a 4 × 3 card in our shop, seal it in our logo envelope and tie it to your mini.</Text>
-              <Text style={[s.small, { fontSize: 12 }]}>Say anything, just not threats, hate, explicit content or someone's private info. Going anonymous? They won't know it's you. We will.</Text>
+              <Text style={[s.small, { fontSize: 12 }]}>Say anything, just not threats, hate, explicit content or someone's private info. Going anonymous? They won't know it's you. We will.{session ? '' : ' Anonymous needs a free account: tap Anonymous to sign in.'}</Text>
             </View>
           </>
         )}

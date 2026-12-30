@@ -29,7 +29,7 @@ export default function Home() {
           <Image source={img.logoCream} style={{ width: 64, height: 64 }} accessibilityLabel="Belle Bataille" />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable accessibilityLabel="Bag" onPress={() => router.navigate('/shop')} style={s.glass}><Icon name="bag" size={20} color={colors.cream} /></Pressable>
-            <Pressable accessibilityLabel="Your profile" style={s.glass}><Icon name="user" size={20} color={colors.cream} /></Pressable>
+            <Pressable accessibilityLabel="Your profile" onPress={() => router.push('/account')} style={s.glass}><Icon name="user" size={20} color={colors.cream} /></Pressable>
           </View>
         </View>
         <View style={s.heroText}>
